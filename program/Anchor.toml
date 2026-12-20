@@ -1,0 +1,18 @@
+[toolchain]
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+play_the_market = "FurozuWx2ppK16aE5mAdACmmeMyyXF3LRCJ6sUHrXQ2w"
+
+[provider]
+cluster = "devnet"
+wallet = ".keys/payer.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
