@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOON OR REKT — Play the Market</title>
+<meta name="description" content="A play-money market game: draft real Solana tokens scored by DueDilly, call long or short, and let MagicBlock VRF reveal the market event.">
+<style>
+:root{
+  --bg:#060a17; --bg2:#0a1122; --panel:rgba(17,26,48,.82); --panel2:rgba(23,35,63,.9);
+  --line:rgba(120,160,255,.18); --text:#eaf0ff; --muted:#93a4c8; --dim:#64759c;
+  --green:#2ee6a8; --green2:#12b981; --red:#ff5470; --gold:#ffc94d; --violet:#9d7bff; --cyan:#4dd8ff;
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(1100px 520px at 85% -10%,rgba(157,123,255,.20),transparent 60%),
+    radial-gradient(900px 500px at -10% 10%,rgba(46,230,168,.13),transparent 55%),
+    radial-gradient(700px 420px at 55% 115%,rgba(77,216,255,.10),transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2) 60%,#05070f);
+  color:var(--text);min-height:100vh;overflow-x:hidden;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.4px),radial-gradient(rgba(160,200,255,.4) 1px,transparent 1.4px);
+  background-size:130px 130px,210px 210px;background-position:0 0,60px 90px;}
+a{color:var(--cyan)}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 46px;position:relative;z-index:1}
+
+/* ---------- header ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;margin-bottom:6px}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{width:54px;height:54px;border-radius:16px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(145deg,#16265c,#0c3b2e);border:1px solid var(--line);
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.logo h1{font-size:clamp(26px,4.4vw,40px);letter-spacing:.5px;line-height:1;font-weight:900}
+.logo h1 .moon{background:linear-gradient(90deg,var(--gold),#ffe9a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo h1 .rekt{background:linear-gradient(90deg,var(--red),#ff9db0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo p{color:var(--muted);font-size:13.5px;margin-top:5px;letter-spacing:.4px}
+.logo p b{color:var(--green);font-weight:700}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 16px;min-width:108px;text-align:center;backdrop-filter:blur(8px)}
+.pill .k{font-size:10.5px;letter-spacing:1.6px;color:var(--dim);font-weight:700}
+.pill .v{font-size:21px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.pill .v small{font-size:12px;color:var(--muted);font-weight:600}
+.pill.gold .v{color:var(--gold)} .pill.green .v{color:var(--green)}
+.icon-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:14px;
+  padding:9px 14px;font-size:13px;font-weight:700}
+.icon-btn:hover{border-color:rgba(120,160,255,.45)}
+
+/* ticker */
+.ticker{margin:14px 0 18px;border:1px solid var(--line);border-radius:12px;background:rgba(8,13,28,.75);
+  overflow:hidden;white-space:nowrap;padding:8px 0;font-size:13px;color:var(--muted)}
+.ticker-inner{display:inline-block;animation:tick 38s linear infinite;padding-left:12px}
+.ticker b{color:var(--text)} .up{color:var(--green)} .down{color:var(--red)}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:1fr 330px;gap:18px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(10px);
+  box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.panel h2{font-size:15px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.panel h2 .step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;margin-right:8px;
+  background:linear-gradient(145deg,var(--violet),#5b3df0);color:#fff;font-size:12px;vertical-align:-5px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:14px;line-height:1.5}
+.sub b{color:var(--muted)}
+
+/* token cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+.card{position:relative;text-align:left;color:var(--text);border-radius:16px;padding:15px 14px 13px;overflow:hidden;
+  background:linear-gradient(165deg,rgba(30,45,82,.95),rgba(13,20,40,.95));
+  border:1.5px solid var(--line);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.card:hover{transform:translateY(-3px);border-color:rgba(140,180,255,.5)}
+.card.selected{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,201,77,.35),0 16px 34px rgba(0,0,0,.45);transform:translateY(-3px)}
+.card .glow{position:absolute;inset:-40% -20% auto;height:120px;background:radial-gradient(closest-side,var(--accent),transparent);opacity:.28;pointer-events:none}
+.card .sym{font-size:24px;font-weight:900;letter-spacing:.4px}
+.card .name{color:var(--muted);font-size:12.5px;margin-top:1px}
+.card .price{font-size:15px;font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums}
+.card .chg{font-size:12.5px;font-weight:700}
+.card canvas{width:100%;height:34px;display:block;margin:8px 0 4px}
+.score-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.score-badge{font-weight:900;font-size:17px;padding:3px 9px;border-radius:9px;background:rgba(46,230,168,.14);color:var(--green);border:1px solid rgba(46,230,168,.35)}
+.score-badge.warn{background:rgba(255,201,77,.13);color:var(--gold);border-color:rgba(255,201,77,.4)}
+.score-badge.bad{background:rgba(255,84,112,.14);color:var(--red);border-color:rgba(255,84,112,.45)}
+.score-lab{font-size:10.5px;color:var(--dim);letter-spacing:1px;line-height:1.35;font-weight:700}
+.risk{margin-top:11px}
+.risk .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.8px}
+.risk .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.09);margin-top:5px;overflow:hidden}
+.risk .fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--gold),var(--red))}
+.card .note{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:10px;min-height:33px}
+.card .pick-tag{position:absolute;top:10px;right:10px;font-size:10px;font-weight:900;letter-spacing:1.2px;
+  color:#1a1200;background:var(--gold);border-radius:7px;padding:3px 7px;opacity:0;transform:scale(.8);transition:.16s}
+.card.selected .pick-tag{opacity:1;transform:scale(1)}
+.card:disabled{cursor:default;opacity:.92}
+.card:disabled:hover{transform:none}
+
+/* controls */
+.controls{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:720px){.controls{grid-template-columns:1fr}}
+.dir-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dir-btn{border-radius:14px;padding:15px 10px;border:1.5px solid var(--line);background:rgba(10,16,34,.8);color:var(--muted);
+  font-size:17px;font-weight:900;letter-spacing:.6px;transition:.15s}
+.dir-btn small{display:block;font-size:11.5px;font-weight:600;letter-spacing:0;margin-top:4px;color:var(--dim)}
+.dir-btn.long.on{border-color:var(--green);color:var(--green);background:rgba(46,230,168,.10);box-shadow:0 0 0 2px rgba(46,230,168,.25)}
+.dir-btn.short.on{border-color:var(--red);color:var(--red);background:rgba(255,84,112,.10);box-shadow:0 0 0 2px rgba(255,84,112,.25)}
+.stake-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.stake-head .amt{font-size:24px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.stake-quick{display:flex;gap:8px;margin-top:4px}
+.stake-quick button{flex:1;background:rgba(10,16,34,.8);border:1px solid var(--line);color:var(--muted);
+  border-radius:10px;padding:8px 0;font-weight:800;font-size:13px}
+.stake-quick button:hover{color:var(--text);border-color:rgba(140,180,255,.5)}
+.payout{margin-top:12px;font-size:13px;color:var(--muted);line-height:1.65;background:rgba(8,13,28,.65);
+  border:1px dashed rgba(120,160,255,.28);border-radius:12px;padding:10px 13px}
+.payout b{color:var(--text)} .payout .g{color:var(--green);font-weight:800} .payout .r{color:var(--red);font-weight:800}
+
+.reveal-btn{width:100%;margin-top:18px;border:none;border-radius:16px;padding:19px;font-size:20px;font-weight:900;letter-spacing:1px;
+  color:#08130d;background:linear-gradient(92deg,var(--green),#7df0c8 55%,var(--cyan));
+  box-shadow:0 16px 38px rgba(46,230,168,.28);transition:.15s}
+.reveal-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 20px 44px rgba(46,230,168,.38)}
+.reveal-btn:disabled{filter:grayscale(.75) brightness(.65);cursor:not-allowed;box-shadow:none}
+.reveal-btn small{display:block;font-size:12px;font-weight:700;letter-spacing:.4px;margin-top:4px;opacity:.75}
+
+/* event banner */
+.event{display:none;margin-top:18px;border-radius:16px;padding:20px;text-align:center;border:1.5px solid var(--line);
+  background:linear-gradient(160deg,rgba(24,36,70,.95),rgba(10,16,34,.95))}
+.event.show{display:block;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.event .ev-name{font-size:clamp(30px,5.4vw,46px);font-weight:900;letter-spacing:1px}
+.event .ev-desc{color:var(--muted);margin-top:6px;font-size:14.5px;line-height:1.55}
+.event .ev-result{font-size:clamp(22px,4vw,32px);font-weight:900;margin-top:12px;font-variant-numeric:tabular-nums}
+.event.win{border-color:rgba(46,230,168,.6)} .event.win .ev-name,.event.win .ev-result{color:var(--green)}
+.event.lose{border-color:rgba(255,84,112,.6)} .event.lose .ev-name,.event.lose .ev-result{color:var(--red)}
+.event.flat .ev-name{color:var(--gold)}
+.next-btn{margin-top:16px;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:12px 26px;font-size:15px;font-weight:800}
+.next-btn:hover{border-color:rgba(140,180,255,.55)}
+
+/* sidebar */
+.side{display:grid;gap:18px}
+.lb-row{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px}
+.lb-row.me{background:rgba(255,201,77,.10);border:1px solid rgba(255,201,77,.4)}
+.lb-row .rank{width:24px;text-align:center;font-weight:900;color:var(--dim)}
+.lb-row:nth-child(1) .rank{color:var(--gold)}
+.lb-row .who{flex:1;min-width:0}
+.lb-row .who .n{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-row .who .s{font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-row .amt{font-weight:900;font-variant-numeric:tabular-nums;font-size:15px}
+.lb-row .delta{font-size:11.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+
+.vrf-status{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:700;margin-bottom:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold);flex:none}
+.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.dot.busy{background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:pulse .8s infinite alternate}
+@keyframes pulse{from{opacity:.4}to{opacity:1}}
+.vrf-steps{display:grid;gap:7px;margin:12px 0}
+.vrf-step{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--dim);line-height:1.45}
+.vrf-step .n{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:900}
+.vrf-step.done{color:var(--muted)} .vrf-step.done .n{background:var(--green2);border-color:var(--green2);color:#fff}
+.vrf-step.active{color:var(--text)} .vrf-step.active .n{border-color:var(--cyan);color:var(--cyan)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;word-break:break-all;
+  background:rgba(5,8,18,.8);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:#a9c3ff;line-height:1.6}
+.mono .k{color:var(--dim)}
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.mode-btn{border-radius:11px;padding:10px 6px;border:1.5px solid var(--line);background:rgba(10,16,34,.8);color:var(--muted);font-weight:800;font-size:13px}
+.mode-btn.on{border-color:var(--violet);color:#cdb8ff;background:rgba(157,123,255,.12)}
+.vrf-note{font-size:12px;color:var(--dim);line-height:1.6;margin-top:10px}
+
+.history{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hist{font-size:12px;font-weight:800;border-radius:9px;padding:6px 10px;border:1px solid var(--line);background:rgba(8,13,28,.7);color:var(--muted)}
+.hist.win{color:var(--green);border-color:rgba(46,230,168,.4)} .hist.lose{color:var(--red);border-color:rgba(255,84,112,.4)}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+.how .panel{padding:16px}
+.how h3{font-size:15px;margin-bottom:7px}
+.how p{color:var(--muted);font-size:13.5px;line-height:1.65}
+footer{margin-top:22px;color:var(--dim);font-size:12.5px;line-height:1.7;text-align:center}
+
+/* final overlay */
+.overlay{position:fixed;inset:0;background:rgba(3,5,12,.78);backdrop-filter:blur(6px);display:none;place-items:center;z-index:50;padding:18px}
+.overlay.show{display:grid}
+.final-card{max-width:520px;width:100%;text-align:center;background:linear-gradient(165deg,#14224a,#0a1122);
+  border:1.5px solid rgba(255,201,77,.5);border-radius:22px;padding:34px 28px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.final-card .grade{font-size:76px;font-weight:900;line-height:1;background:linear-gradient(180deg,#ffe9a8,var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.final-card h2{font-size:26px;margin:10px 0 6px}
+.final-card p{color:var(--muted);line-height:1.65;font-size:14.5px}
+.final-card .big{font-size:34px;font-weight:900;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.final-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.btn-gold{border:none;border-radius:12px;padding:13px 24px;font-weight:900;font-size:15px;color:#1a1200;
+  background:linear-gradient(92deg,var(--gold),#ffe9a8)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 24px;font-weight:800;font-size:15px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+@media(max-width:560px){.pill{min-width:86px;padding:8px 10px}.pill .v{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 1 0 10.5 10.5Z" fill="#ffc94d"/><path d="M4 20l4.5-4.5L12 18l5-6" stroke="#2ee6a8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <h1><span class="moon">MOON</span> OR <span class="rekt">REKT</span></h1>
+        <p>PLAY THE MARKET · Entertainment Finance · powered by <b>DueDilly scores</b> + <b>MagicBlock VRF</b></p>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="pill gold"><div class="k">YOUR CHIPS</div><div class="v" id="hudChips">10,000</div></div>
+      <div class="pill"><div class="k">ROUND</div><div class="v" id="hudRound">1 <small>/ 10</small></div></div>
+      <div class="pill green"><div class="k">RANK</div><div class="v" id="hudRank">#3 <small>/ 6</small></div></div>
+      <button class="icon-btn" id="soundBtn" title="Toggle sound">Sound: On</button>
+    </div>
+  </header>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-inner" id="ticker"></div></div>
+
+  <div class="grid">
+    <main>
+      <section class="panel">
+        <h2><span class="step">1</span>Draft your token</h2>
+        <p class="sub">Real Solana tokens, scored 0–100 by <b>DueDilly</b> (safety · liquidity · market quality · coverage) from CoinGecko data.
+        A higher score = a safer ride. A low score = a lottery ticket that can also rug you. Snapshot: Dec 11, 2026.</p>
+        <div class="cards" id="cards"></div>
+
+        <div class="controls">
+          <div>
+            <h2><span class="step">2</span>Call it</h2>
+            <p class="sub">One market event hits every token. Direction is your edge.</p>
+            <div class="dir-toggle">
+              <button class="dir-btn long on" id="btnLong">▲ LONG<small>Event pays you on the way up</small></button>
+              <button class="dir-btn short" id="btnShort">▼ SHORT<small>Crash pays you · funding eats 35%</small></button>
+            </div>
+          </div>
+          <div>
+            <h2><span class="step">3</span>Size your bet</h2>
+            <div class="stake-head"><span class="sub" style="margin:0">Play-money chips. No real funds, ever.</span><span class="amt" id="stakeAmt">1,000</span></div>
+            <input type="range" id="stake" min="100" max="10000" step="100" value="1000">
+            <div class="stake-quick">
+              <button data-frac="0.1">10%</button><button data-frac="0.25">25%</button>
+              <button data-frac="0.5">50%</button><button data-frac="1">ALL IN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="payout" id="payout"></div>
+
+        <button class="reveal-btn" id="revealBtn">REVEAL THE MARKET EVENT
+          <small id="revealSub">Randomness by MagicBlock VRF · provably fair, nobody can rig the roll</small>
+        </button>
+
+        <div class="event" id="eventBox">
+          <div class="ev-name" id="evName">MOON</div>
+          <div class="ev-desc" id="evDesc"></div>
+          <div class="ev-result" id="evResult"></div>
+          <button class="next-btn" id="nextBtn">Next round →</button>
+        </div>
+
+        <div class="history" id="history"></div>
+      </section>
+
+      <div class="how">
+        <section class="panel"><h3>How a season works</h3>
+          <p>10 rounds, 10,000 chips, 5 rival traders. Each round: draft a token, call long or short, size your bet.
+          One verifiable market event settles everyone at once. Finish #1 to take the crown.</p></section>
+        <section class="panel"><h3>Why the DueDilly score matters</h3>
+          <p>The score scales your swing. Safe, liquid tokens dampen both the moonshot and the crash.
+          The mystery token scored <b>1.5/100</b> — unverified mint, paper-thin liquidity. It can triple your bet or vaporise it — and thin liquidity eats 6% every round.</p></section>
+        <section class="panel"><h3>Provably fair by design</h3>
+          <p>The event roll comes from <b>MagicBlock VRF</b>: an on-chain request, an oracle proof, and a signed callback
+          into our Solana program. The house cannot see or change the roll — and neither can you.</p></section>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Leaderboard</h2>
+        <p class="sub">Same event, different convictions. Rivals bet every round.</p>
+        <div id="leaderboard"></div>
+      </section>
+
+      <section class="panel">
+        <h2>MagicBlock VRF</h2>
+        <p class="sub">Verifiable randomness, live from the roll panel.</p>
+        <div class="mode-toggle">
+          <button class="mode-btn on" id="modeDemo">Demo roll</button>
+          <button class="mode-btn" id="modeChain">On-chain · Devnet</button>
+        </div>
+        <div class="vrf-status"><span class="dot" id="vrfDot"></span><span id="vrfStatus">Demo mode ready</span></div>
+        <div class="vrf-steps" id="vrfSteps">
+          <div class="vrf-step" data-step="0"><span class="n">1</span><span>Request randomness (CPI into the VRF program)</span></div>
+          <div class="vrf-step" data-step="1"><span class="n">2</span><span>Oracle queue fulfils with a cryptographic proof</span></div>
+          <div class="vrf-step" data-step="2"><span class="n">3</span><span>Signed callback consumes the random bytes on-chain</span></div>
+          <div class="vrf-step" data-step="3"><span class="n">4</span><span>Event settled for every player</span></div>
+        </div>
+        <div class="mono" id="vrfMono"><span class="k">queue</span> Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh<br><span class="k">vrf program</span> Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz</div>
+        <p class="vrf-note" id="vrfNote">Demo mode uses a local commit–reveal roll (SHA-256) so anyone can play instantly with no wallet.
+        Switch to On-chain to request real MagicBlock VRF randomness from our devnet program.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    MOON OR REKT is a play-money entertainment game built for Solana Blitz v11 (Play the Market: Entertainment Finance).<br>
+    Token scores are DueDilly's own model over CoinGecko data (snapshot Dec 11, 2026) — not investment advice. No real funds are wagered, traded or custodied.
+  </footer>
+</div>
+
+<div class="overlay" id="finalOverlay">
+  <div class="final-card">
+    <div class="grade" id="finalGrade">S</div>
+    <h2 id="finalTitle">Market Legend</h2>
+    <p id="finalDesc"></p>
+    <div class="big" id="finalChips">10,000</div>
+    <p id="finalRank"></p>
+    <div class="final-actions">
+      <button class="btn-gold" id="againBtn">Play another season</button>
+      <button class="btn-ghost" id="shareBtn">Copy result</button>
+    </div>
+  </div>
+</div>
+<canvas class="confetti" id="confetti"></canvas>
+
+<script src="vrf-config.js"></script>
+<script>
+"use strict";
+/* ================= data: DueDilly snapshot (CoinGecko, Dec 11 2026) ================= */
+const TOKENS = [
+  {sym:"BONK", name:"Bonk", price:"$0.00000187", chg:-3.7, score:72.1, verdict:"WATCH", vol:97.4,
+   accent:"#ffc94d", note:"Authorities renounced, 1.0M holders — but 97% volatility, −97% vs ATH."},
+  {sym:"JUP", name:"Jupiter", price:"$0.201046", chg:-0.7, score:70.9, verdict:"WATCH", vol:107.2,
+   accent:"#2ee6a8", note:"Deep liquidity, GT score 90. Top-10 holders own 64.7%."},
+  {sym:"RAY", name:"Raydium", price:"$1.1800", chg:-1.8, score:67.9, verdict:"WATCH", vol:119.5,
+   accent:"#4dd8ff", note:"GT score 95, $6.7M pool liquidity. Top-10 concentration 83%."},
+  {sym:"SOL", name:"Solana", price:"$59.2200", chg:-4.8, score:63.8, verdict:"WATCH", vol:68.0,
+   accent:"#9d7bff", note:"The native asset. Lowest volatility on the board — the steady ride."},
+  {sym:"???", name:"Mystery new token", price:"$0.00001632", chg:null, score:1.5, verdict:"AVOID", vol:300,
+   accent:"#ff5470", note:"Minutes old. Mint unverified, $28K liquidity. DueDilly says AVOID. You say…?"},
+];
+/* risk factor: volatility amplified by a weak DueDilly score */
+TOKENS.forEach(t=>{ t.risk = Math.min(1.5, Math.max(.45,(t.vol/100)*(1.6-t.score/100))); t.fee = t.score<10 ? 6 : 0; });
+
+/* market events — index + long return mirror the on-chain program table */
+const EVENTS = [
+  {name:"CRASH",   long:-80,  weight:12, desc:"Risk-off cascade. Liquidations everywhere, timelines in meltdown."},
+  {name:"DIP",     long:-35,  weight:26, desc:"A red day. Weak hands fold, dip-buyers circle."},
+  {name:"CHOP",    long:0,    weight:30, desc:"Sideways boredom. Funding and fees quietly bleed both sides."},
+  {name:"RALLY",   long:25,   weight:19, desc:"Green candles stack up. Momentum traders pile in."},
+  {name:"MOON",    long:80,   weight:10, desc:"Breakout! Screenshots of green PnL flood every feed."},
+  {name:"JACKPOT", long:200,  weight:3,  desc:"The impossible candle. Generational wealth memes write themselves."},
+];
+const TOTAL_ROUNDS = 10, START_CHIPS = 10000;
+const BOTS = [
+  {name:"Diamond Dana", style:"SOL long, never sells", sym:"SOL", dir:"long", frac:.18},
+  {name:"Quant Quinn",  style:"JUP long, sized by model", sym:"JUP", dir:"long", frac:.25},
+  {name:"Short-Squeeze Sam", style:"RAY short, fades every pump", sym:"RAY", dir:"short", frac:.22},
+  {name:"Degen Ape",    style:"BONK long, all gas no brakes", sym:"BONK", dir:"long", frac:.4},
+  {name:"Mystery Max",  style:"??? long, read no docs", sym:"???", dir:"long", frac:.3},
+];
+
+/* ================= state ================= */
+let S;
+function resetState(){
+  S = {chips:START_CHIPS, round:1, pick:1, dir:"long", stake:1000, locked:false, mode:"demo",
+       bots:BOTS.map(b=>({...b,chips:START_CHIPS,delta:0})), history:[], sound:true, seed:null, commit:null};
+}
+resetState();
+const $ = id=>document.getElementById(id);
+const fmt = n=>Math.round(n).toLocaleString("en-US");
+const tokenBySym = s=>TOKENS.find(t=>t.sym===s);
+
+/* return % for a position under an event */
+function positionReturn(token, dir, ev){
+  let base = ev.long * token.risk;
+  if(dir==="short") base = Math.max(-92, -base*0.65);      // funding drag + cap
+  if(ev.name==="CHOP") base = dir==="long" ? -2*token.risk : -3; // fees bleed
+  return Math.max(-95, base - (token.fee||0)); // thin-liquidity slippage on AVOID tokens
+}
+function eventFromRoll(roll){ // roll: 0..99
+  let acc=0;
+  for(const ev of EVENTS){ acc+=ev.weight; if(roll<acc) return ev; }
+  return EVENTS[EVENTS.length-1];
+}
+
+/* ================= sound ================= */
+let AC=null;
+function beep(freq,dur=.09,type="sine",gain=.05){
+  if(!S.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type; o.frequency.value=freq; g.gain.value=gain;
+    o.connect(g); g.connect(AC.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime+dur); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+$("soundBtn").onclick=()=>{ S.sound=!S.sound; $("soundBtn").textContent="Sound: "+(S.sound?"On":"Off"); if(S.sound)beep(660); };
+
+/* ================= render: ticker, cards, leaderboard ================= */
+function renderTicker(){
+  const items = TOKENS.map(t=>
+    `<b>${t.sym}</b> ${t.price} ${t.chg===null?'<span class="down">new · unverified</span>':
+      `<span class="${t.chg>=0?"up":"down"}">${t.chg>=0?"▲":"▼"} ${Math.abs(t.chg)}%</span>`}
+     · DueDilly <b>${t.score}</b> ${t.verdict}`).join(" &nbsp;&nbsp;◆&nbsp;&nbsp; ");
+  const extra = " &nbsp;&nbsp;◆&nbsp;&nbsp; <b>MagicBlock VRF</b> queue live on devnet &nbsp;&nbsp;◆&nbsp;&nbsp; Play money only — no real funds wagered";
+  $("ticker").innerHTML = items+extra+" &nbsp;&nbsp;◆&nbsp;&nbsp; "+items+extra;
+}
+function sparkline(cv, seed, color){
+  const ctx=cv.getContext("2d"), w=cv.width=cv.offsetWidth*2||300, h=cv.height=68;
+  let x=seed; const rnd=()=>{ x=(x*1103515245+12345)%2147483648; return x/2147483648; };
+  const pts=[]; let v=.55;
+  for(let i=0;i<28;i++){ v=Math.min(.95,Math.max(.08,v+(rnd()-.52)*.22)); pts.push(v); }
+  ctx.clearRect(0,0,w,h); ctx.beginPath();
+  pts.forEach((p,i)=>{ const px=i/(pts.length-1)*w, py=h-p*h*.86-h*.07; i?ctx.lineTo(px,py):ctx.moveTo(px,py); });
+  ctx.strokeStyle=color; ctx.lineWidth=3; ctx.lineJoin="round"; ctx.stroke();
+  ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,0,h); g.addColorStop(0,color+"55"); g.addColorStop(1,color+"00");
+  ctx.fillStyle=g; ctx.fill();
+}
+function renderCards(){
+  $("cards").innerHTML = TOKENS.map((t,i)=>`
+    <button class="card ${i===S.pick?"selected":""}" data-i="${i}" style="--accent:${t.accent}" ${S.locked?"disabled":""}>
+      <span class="glow"></span><span class="pick-tag">YOUR PICK</span>
+      <div class="sym" style="color:${t.accent}">${t.sym}</div>
+      <div class="name">${t.name}</div>
+      <div class="price">${t.price}</div>
+      <div class="chg ${t.chg===null?"down":t.chg>=0?"up":"down"}">${t.chg===null?"▲▼ no history":(t.chg>=0?"▲ +":"▼ ")+t.chg+"% · 24h"}</div>
+      <canvas data-spark="${i}"></canvas>
+      <div class="score-row">
+        <span class="score-badge ${t.score<10?"bad":t.score<66?"warn":""}">${t.score}</span>
+        <span class="score-lab">DUEDILLY<br>${t.verdict}</span>
+      </div>
+      <div class="risk"><div class="lab"><span>SWING</span><span>${t.risk.toFixed(2)}×</span></div>
+        <div class="bar"><div class="fill" style="width:${Math.min(100,t.risk/1.5*100)}%"></div></div></div>
+      <div class="note">${t.note}</div>
+    </button>`).join("");
+  document.querySelectorAll("[data-spark]").forEach(cv=>{
+    const t=TOKENS[+cv.dataset.spark];
+    sparkline(cv, 1234+ +cv.dataset.spark*777, t.accent);
+  });
+  document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{
+    if(S.locked) return; S.pick=+c.dataset.i; beep(520,.06); renderCards(); renderPayout();
+  });
+}
+function standings(){
+  const rows=[{name:"You",style:"the house challenger",chips:S.chips,delta:S.lastDelta||0,me:true},
+              ...S.bots.map(b=>({name:b.name,style:b.style,chips:b.chips,delta:b.delta}))];
+  return rows.sort((a,b)=>b.chips-a.chips);
+}
+function renderLeaderboard(){
+  const rows=standings();
+  $("leaderboard").innerHTML=rows.map((r,i)=>`
+    <div class="lb-row ${r.me?"me":""}">
+      <div class="rank">${i+1}</div>
+      <div class="who"><div class="n">${r.name}${r.me?" ★":""}</div><div class="s">${r.style}</div></div>
+      <div><div class="amt">${fmt(r.chips)}</div>
+      <div class="delta ${r.delta>0?"up":r.delta<0?"down":""}">${r.delta?((r.delta>0?"+":"")+fmt(r.delta)):"—"}</div></div>
+    </div>`).join("");
+  const myRank=rows.findIndex(r=>r.me)+1;
+  $("hudRank").innerHTML=`#${myRank} <small>/ ${rows.length}</small>`;
+}
+function renderHud(){
+  $("hudChips").textContent=fmt(S.chips);
+  $("hudRound").innerHTML=`${Math.min(S.round,TOTAL_ROUNDS)} <small>/ ${TOTAL_ROUNDS}</small>`;
+  const slider=$("stake");
+  slider.max=Math.max(100,S.chips); if(S.stake>S.chips)S.stake=Math.max(100,S.chips);
+  slider.value=S.stake; $("stakeAmt").textContent=fmt(S.stake);
+}
+function renderPayout(){
+  const t=TOKENS[S.pick];
+  const moon=positionReturn(t,S.dir,EVENTS[4]), crash=positionReturn(t,S.dir,EVENTS[0]),
+        jack=positionReturn(t,S.dir,EVENTS[5]);
+  const line=(label,pct)=>`${label} <span class="${pct>=0?"g":"r"}">${pct>=0?"+":""}${pct.toFixed(0)}%</span> → <b>${fmt(S.stake*(1+pct/100))}</b> chips`;
+  $("payout").innerHTML=
+    `<b>${t.sym} ${S.dir.toUpperCase()}</b> · swing ${t.risk.toFixed(2)}× (DueDilly ${t.score}) · stake <b>${fmt(S.stake)}</b><br>`+
+    `${line("JACKPOT",jack)} &nbsp;·&nbsp; ${line("MOON",moon)} &nbsp;·&nbsp; ${line("CRASH",crash)}`;
+}
+function renderHistory(){
+  $("history").innerHTML=S.history.map(h=>
+    `<span class="hist ${h.delta>0?"win":h.delta<0?"lose":""}">R${h.round} ${h.sym} ${h.dir==="long"?"▲":"▼"} ${h.event} ${h.delta>=0?"+":""}${fmt(h.delta)}</span>`).join("");
+}
+function renderAll(){ renderHud(); renderCards(); renderLeaderboard(); renderPayout(); renderHistory(); }
+
+/* ================= controls ================= */
+function setDir(d){ S.dir=d; $("btnLong").classList.toggle("on",d==="long");
+  $("btnShort").classList.toggle("on",d==="short"); beep(d==="long"?740:330,.07); renderPayout(); }
+$("btnLong").onclick=()=>{ if(!S.locked) setDir("long"); };
+$("btnShort").onclick=()=>{ if(!S.locked) setDir("short"); };
+$("stake").oninput=e=>{ S.stake=+e.target.value; $("stakeAmt").textContent=fmt(S.stake); renderPayout(); };
+document.querySelectorAll(".stake-quick button").forEach(b=>b.onclick=()=>{
+  if(S.locked) return;
+  S.stake=Math.max(100,Math.floor(S.chips*parseFloat(b.dataset.frac)/100)*100);
+  beep(600,.05); renderHud(); renderPayout();
+});
+
+/* ================= VRF panel ================= */
+const CFG = window.MARKET_VRF_CONFIG || {};
+function setStep(n,state){ // state: done|active|""
+  document.querySelectorAll(".vrf-step").forEach(el=>{
+    const i=+el.dataset.step;
+    el.className="vrf-step"+(i<n||state==="done"&&i===n?" done":i===n&&state==="active"?" active":"");
+    el.querySelector(".n").textContent=(i<n||state==="done"&&i===n)?"✓":String(i+1);
+  });
+}
+function resetSteps(){ setStep(-1,""); }
+function vrfStatus(txt,cls){ $("vrfStatus").textContent=txt; $("vrfDot").className="dot"+(cls?" "+cls:""); }
+function setMode(m){
+  S.mode=m;
+  $("modeDemo").classList.toggle("on",m==="demo");
+  $("modeChain").classList.toggle("on",m==="chain");
+  resetSteps();
+  if(m==="demo"){
+    vrfStatus("Demo mode ready","");
+    $("vrfNote").textContent="Demo mode uses a local commit–reveal roll (SHA-256) so anyone can play instantly with no wallet. Switch to On-chain to request real MagicBlock VRF randomness from our devnet program.";
+    $("revealSub").textContent="Demo roll: SHA-256 commit–reveal · switch to On-chain for MagicBlock VRF";
+  }else{
+    const pid=CFG.programId||"";
+    vrfStatus(pid?"Devnet program configured":"Devnet program not configured yet", pid?"on":"");
+    $("vrfNote").textContent=pid
+      ? "On-chain mode requests randomness from our Anchor program on Solana devnet via the MagicBlock VRF queue. A devnet wallet signature is required; play-money chips only."
+      : "The devnet program id is not set in vrf-config.js yet, so on-chain rolls are unavailable in this build. Demo mode remains fully playable.";
+    $("revealSub").textContent=pid?"Randomness by MagicBlock VRF on Solana devnet · wallet signature required"
+                                  :"On-chain VRF not configured in this build — demo roll will be used";
+    $("vrfMono").innerHTML=
+      `<span class="k">cluster</span> devnet<br><span class="k">program</span> ${pid||"(pending deployment)"}<br>`+
+      `<span class="k">queue</span> ${CFG.oracleQueue||"Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"}<br>`+
+      `<span class="k">vrf program</span> Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`;
+  }
+}
+$("modeDemo").onclick=()=>setMode("demo");
+$("modeChain").onclick=()=>setMode("chain");
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function sha256hex(str){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+/* Demo roll: commit hash is shown BEFORE the reveal, seed after — the roll cannot be re-rolled. */
+async function demoRoll(){
+  const seedBytes=new Uint8Array(16); crypto.getRandomValues(seedBytes);
+  const seed=[...seedBytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const commit=await sha256hex(seed+"|"+S.round+"|"+TOKENS[S.pick].sym+"|"+S.dir);
+  vrfStatus("Commitment published — roll locked in","busy");
+  $("vrfMono").innerHTML=`<span class="k">commit (sha256)</span> ${commit}<br><span class="k">seed</span> hidden until reveal…`;
+  setStep(0,"active"); await sleep(650); setStep(1,"done");
+  vrfStatus("Oracle fulfilling…","busy"); setStep(1,"active"); await sleep(750); setStep(2,"done");
+  const roll=parseInt(commit.slice(0,8),16)%100;
+  $("vrfMono").innerHTML=`<span class="k">commit (sha256)</span> ${commit}<br><span class="k">seed revealed</span> ${seed}<br><span class="k">roll</span> ${roll} / 100 → ${eventFromRoll(roll).name}`;
+  setStep(2,"active"); await sleep(550); setStep(3,"done");
+  vrfStatus("Randomness consumed · demo roll","on");
+  return {roll, source:"demo commit–reveal"};
+}
+/* On-chain roll: real MagicBlock VRF request against the deployed devnet
+   program. Instruction encoding + account order follow program/draft IDL;
+   game account layout: disc[8] authority[32] last_event u8 @40,
+   last_multiplier_bps i32 @41, rounds u32 @45, last_randomness[32] @49. */
+async function chainRoll(){
+  if(!CFG.programId) throw new Error("devnet program not configured");
+  if(!window.solana) throw new Error("no Solana wallet found (install Phantom and switch it to devnet)");
+  vrfStatus("Connecting wallet…","busy"); setStep(0,"active");
+  const resp=await window.solana.connect();
+  const web3=await import("https://esm.sh/@solana/web3.js@1.98.4");
+  const {Connection,PublicKey,Transaction,TransactionInstruction,SystemProgram}=web3;
+  const conn=new Connection(CFG.rpcUrl||"https://api.devnet.solana.com","confirmed");
+  const payer=resp.publicKey, programId=new PublicKey(CFG.programId);
+  const enc=new TextEncoder();
+  const [game]=PublicKey.findProgramAddressSync([enc.encode("game"),payer.toBuffer()],programId);
+  const [identity]=PublicKey.findProgramAddressSync([enc.encode("identity")],programId);
+  const meta=(pubkey,isSigner,isWritable)=>({pubkey,isSigner,isWritable});
+  async function sendIx(ix){
+    const tx=new Transaction().add(ix);
+    tx.feePayer=payer;
+    tx.recentBlockhash=(await conn.getLatestBlockhash("confirmed")).blockhash;
+    const signed=await window.solana.signTransaction(tx);
+    const sig=await conn.sendRawTransaction(signed.serialize());
+    for(let i=0;i<60;i++){
+      const st=(await conn.getSignatureStatuses([sig])).value[0];
+      if(st&&st.err) throw new Error("tx failed: "+JSON.stringify(st.err));
+      if(st&&(st.confirmationStatus==="confirmed"||st.confirmationStatus==="finalized")) return sig;
+      await sleep(1500);
+    }
+    throw new Error("tx not confirmed in 90s: "+sig);
+  }
+  const readGame=async()=>{
+    const info=await conn.getAccountInfo(game,"confirmed");
+    if(!info) return null;
+    const d=info.data, dv=new DataView(d.buffer,d.byteOffset,d.byteLength);
+    return {lastEvent:d[40], bps:dv.getInt32(41,true), rounds:dv.getUint32(45,true),
+            randomness:[...d.slice(49,81)]};
+  };
+  let state=await readGame();
+  if(!state){
+    vrfStatus("Creating your game account on devnet…","busy");
+    await sendIx(new TransactionInstruction({programId,
+      data:Uint8Array.from([175,175,109,31,13,152,155,237]),
+      keys:[meta(payer,true,true),meta(game,false,true),meta(SystemProgram.programId,false,false)]}));
+    state=await readGame();
+  }
+  const seed=Math.floor(Math.random()*256);
+  vrfStatus("Requesting MagicBlock VRF randomness…","busy"); setStep(0,"active");
+  const reqTx=await sendIx(new TransactionInstruction({programId,
+    data:Uint8Array.from([30,233,211,68,32,52,74,192,seed]),
+    keys:[meta(payer,true,true),meta(game,false,true),
+          meta(new PublicKey(CFG.oracleQueue),false,true),
+          meta(identity,false,false),
+          meta(new PublicKey(CFG.vrfProgramId),false,false),
+          meta(new PublicKey("SysvarS1otHashes111111111111111111111111111"),false,false),
+          meta(SystemProgram.programId,false,false)]}));
+  setStep(1,"done"); setStep(1,"active");
+  vrfStatus("Request queued · oracle fulfilling with proof…","busy");
+  $("vrfMono").innerHTML=`<span class="k">request tx</span> <a href="https://explorer.solana.com/tx/${reqTx}?cluster=devnet" target="_blank" rel="noopener">${reqTx}</a><br><span class="k">game PDA</span> ${game.toBase58()}`;
+  for(let i=0;i<60;i++){
+    await sleep(2500);
+    const now=await readGame();
+    if(now&&now.rounds>state.rounds){
+      setStep(2,"done"); setStep(3,"done");
+      const roll=Math.floor(now.randomness[0]*100/256);
+      const hex=now.randomness.map(b=>b.toString(16).padStart(2,"0")).join("");
+      $("vrfMono").innerHTML+=`<br><span class="k">randomness</span> ${hex}<br><span class="k">roll</span> ${roll} / 100 → ${EVENTS[now.lastEvent].name} (${now.bps} bps)`;
+      vrfStatus("VRF callback consumed on-chain","on");
+      return {roll, source:"MagicBlock VRF on Solana devnet", tx:reqTx};
+    }
+  }
+  throw new Error("VRF callback did not land within 150s");
+}
+
+/* ================= round flow ================= */
+$("revealBtn").onclick=async()=>{
+  if(S.locked) return;
+  S.locked=true; $("revealBtn").disabled=true; renderCards();
+  beep(440,.12,"triangle",.06); setTimeout(()=>beep(554,.12,"triangle",.06),140);
+  let result;
+  try{
+    result = S.mode==="chain" ? await chainRoll() : await demoRoll();
+  }catch(err){
+    vrfStatus("On-chain roll unavailable: "+err.message,"");
+    $("vrfNote").textContent="Falling back to the demo commit–reveal roll for this round so the game never stalls. ("+err.message+")";
+    result = await demoRoll();
+  }
+  settle(eventFromRoll(result.roll), result);
+};
+function settle(ev, result){
+  const t=TOKENS[S.pick];
+  const pct=positionReturn(t,S.dir,ev);
+  const delta=Math.round(S.stake*pct/100);
+  S.chips=Math.max(0,S.chips+delta); S.lastDelta=delta;
+  S.bots.forEach(b=>{
+    const bt=tokenBySym(b.sym), bp=positionReturn(bt,b.dir,ev);
+    const bstake=Math.floor(b.chips*b.frac);
+    b.delta=Math.round(bstake*bp/100); b.chips=Math.max(0,b.chips+b.delta);
+  });
+  S.history.push({round:S.round,sym:t.sym,dir:S.dir,event:ev.name,delta});
+  const box=$("eventBox");
+  box.className="event show "+(delta>0?"win":delta<0?"lose":"flat");
+  $("evName").textContent=ev.name+(ev.long>0?" ↑":ev.name==="CRASH"||ev.name==="DIP"?" ↓":" →");
+  $("evDesc").textContent=ev.desc+` Your ${t.sym} ${S.dir} (swing ${t.risk.toFixed(2)}×) returned ${pct>=0?"+":""}${pct.toFixed(1)}% · roll via ${result.source}.`;
+  $("evResult").textContent=(delta>=0?"+":"")+fmt(delta)+" chips";
+  $("nextBtn").textContent=S.round>=TOTAL_ROUNDS?"See final standings →":(S.chips<100?"Busted — see final standings →":"Next round →");
+  if(delta>0){ beep(784,.14,"triangle",.07); setTimeout(()=>beep(1047,.2,"triangle",.07),150); if(pct>=80)confettiBurst(); }
+  else if(delta<0){ beep(196,.25,"sawtooth",.04); }
+  renderHud(); renderLeaderboard(); renderHistory();
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("nextBtn").onclick=()=>{
+  if(S.round>=TOTAL_ROUNDS || S.chips<100){ showFinal(); return; }
+  S.round++; S.locked=false; S.lastDelta=0; S.bots.forEach(b=>b.delta=0);
+  S.stake=Math.min(S.stake,S.chips);
+  $("eventBox").className="event"; $("revealBtn").disabled=false;
+  resetSteps(); vrfStatus(S.mode==="chain"?"Ready for next on-chain roll":"Demo mode ready",S.mode==="chain"?"on":"");
+  beep(520,.07); renderAll();
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+function showFinal(){
+  const rows=standings(), rank=rows.findIndex(r=>r.me)+1;
+  const ratio=S.chips/START_CHIPS;
+  let grade,title;
+  if(rank===1&&ratio>=2){grade="S";title="Market Legend";}
+  else if(rank===1){grade="A";title="Season Champion";}
+  else if(rank<=2){grade="B";title="Sharp Trader";}
+  else if(rank<=4){grade="C";title="Survived the Chop";}
+  else if(S.chips>=100){grade="D";title="Exit Liquidity";}
+  else{grade="REKT";title="Fully Rekt";}
+  $("finalGrade").textContent=grade;
+  $("finalGrade").style.fontSize=grade.length>1?"52px":"76px";
+  $("finalTitle").textContent=title;
+  $("finalDesc").textContent=`10 rounds against 5 rival traders, settled by verifiable randomness. `+
+    (rank===1?"You read the market better than everyone — and the roll could not be rigged against you.":
+     `The crown went to ${rows[0].name} with ${fmt(rows[0].chips)} chips. Run it back.`);
+  $("finalChips").textContent=fmt(S.chips)+" chips";
+  $("finalRank").textContent=`Final rank #${rank} of ${rows.length} · started with ${fmt(START_CHIPS)}`;
+  $("finalOverlay").classList.add("show");
+  if(rank===1) confettiBurst(220);
+  S.finalText=`MOON OR REKT — I finished #${rank}/${rows.length} with ${fmt(S.chips)} chips (grade ${grade}: ${title}). Play the Market, settled by MagicBlock VRF.`;
+}
+$("againBtn").onclick=()=>{ $("finalOverlay").classList.remove("show");
+  const mode=S.mode, sound=S.sound; resetState(); S.mode=mode; S.sound=sound;
+  $("eventBox").className="event"; $("revealBtn").disabled=false; resetSteps(); setMode(mode); renderAll();
+  window.scrollTo({top:0,behavior:"smooth"}); };
+$("shareBtn").onclick=async()=>{
+  try{ await navigator.clipboard.writeText(S.finalText||"MOON OR REKT — Play the Market");
+    $("shareBtn").textContent="Copied ✓"; setTimeout(()=>$("shareBtn").textContent="Copy result",1600);
+  }catch(e){ $("shareBtn").textContent="Copy failed"; }
+};
+
+/* ================= confetti ================= */
+function confettiBurst(n=130){
+  const cv=$("confetti"), ctx=cv.getContext("2d");
+  cv.width=innerWidth; cv.height=innerHeight;
+  const colors=["#2ee6a8","#ffc94d","#4dd8ff","#9d7bff","#ff5470"];
+  const parts=Array.from({length:n},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.35,
+    w:6+Math.random()*7,h:9+Math.random()*9,vy:2.4+Math.random()*3.4,vx:-1.6+Math.random()*3.2,
+    rot:Math.random()*Math.PI,vr:-.12+Math.random()*.24,c:colors[Math.floor(Math.random()*colors.length)]}));
+  const t0=performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore(); });
+    if(t-t0<2600) requestAnimationFrame(frame); else ctx.clearRect(0,0,cv.width,cv.height);
+  })(t0);
+}
+
+/* ================= init ================= */
+renderTicker(); renderAll(); setMode("demo");
+/* expose pure logic for headless tests */
+window.__game={TOKENS,EVENTS,positionReturn,eventFromRoll,standings,get state(){return S;}};
+</script>
+</body>
+</html>

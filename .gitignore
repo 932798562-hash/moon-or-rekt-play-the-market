@@ -1,0 +1,7 @@
+.toolchain/
+program/.keys/
+program/target/
+program/node_modules/
+program/client/node_modules/
+.env
+*.keypair.json
