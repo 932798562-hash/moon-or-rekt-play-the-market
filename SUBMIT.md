@@ -1,6 +1,6 @@
 # Solana Blitz v11 — submission copy draft
 
-> Fill in the bracketed fields after deployment / hosting / video. Deadline: Dec 22, 2026, 18:00 Beijing time.
+> Deadline: Dec 22, 2026, 18:00 Beijing time. Only the Telegram handle is filled at submission time.
 
 ## Project name
 
@@ -49,13 +49,13 @@ to the delegated queue for sub-100ms rounds.
 
 ## Links
 
-- Live demo: [DEMO_URL]
-- GitHub repo: [REPO_URL]
-- Demo video: demo.mp4 in repo (44s, English captions) / [VIDEO_URL if uploaded]
+- Live demo: https://932798562-hash.github.io/moon-or-rekt-play-the-market/
+- GitHub repo: https://github.com/932798562-hash/moon-or-rekt-play-the-market
+- Demo video: https://github.com/932798562-hash/moon-or-rekt-play-the-market/blob/main/demo.mp4 (44s, English captions)
 
 ## Team / contact
 
-[NAME / TELEGRAM HANDLE]
+Ye (@932798562ymm on X) / Telegram: [filled at submission]
 
 ## Notes for the form
 

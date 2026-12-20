@@ -6,6 +6,8 @@ market event settles you and five rival traders at the same time.
 
 **No real funds are wagered, traded or custodied. Chips only.**
 
+**Live demo:** https://932798562-hash.github.io/moon-or-rekt-play-the-market/
+
 ## How to play
 
 1. **Draft your token** — BONK, JUP, RAY, SOL, or a mystery minutes-old token.
