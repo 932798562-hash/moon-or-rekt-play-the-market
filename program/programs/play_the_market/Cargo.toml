@@ -1,0 +1,32 @@
+[package]
+name = "play-the-market"
+version = "0.1.0"
+description = "Play the Market: market-event game settled by MagicBlock VRF"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "play_the_market"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+# Anchor 1.0.2 (matches the Anchor CLI / MagicBlock VRF quickstart version table).
+# init-if-needed is required by the `initialize` instruction.
+anchor-lang = { version = "=1.0.2", features = ["init-if-needed"] }
+# Pinned to the 0.18 line: 0.20's #[vrf] macro does not compile against the
+# current validator. Feature "anchor" selects anchor-modern (anchor-lang ^1.0),
+# feature "vrf" enables the VRF re-export and macros.
+ephemeral-rollups-sdk = { version = "=0.18.2", features = ["anchor", "vrf"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
