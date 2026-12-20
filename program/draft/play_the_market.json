@@ -1,0 +1,297 @@
+{
+  "address": "Dk2ZtD57Mm9zMXuj5FUMWCqLeyWmucSpoqdt5SwEHkX5",
+  "metadata": {
+    "name": "play_the_market",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Play the Market: market-event game settled by MagicBlock VRF"
+  },
+  "instructions": [
+    {
+      "name": "callback_event",
+      "docs": [
+        "VRF callback. Only the MagicBlock VRF program can invoke this: the",
+        "`#[vrf_callback]` macro injects a `vrf_program_identity` signer",
+        "constrained to the scoped identity PDA for this program."
+      ],
+      "discriminator": [
+        73,
+        190,
+        133,
+        12,
+        181,
+        44,
+        150,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "vrf_program_identity",
+          "docs": [
+            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
+            "the callback was issued by the VRF program for this program."
+          ],
+          "signer": true,
+          "address": "8qDgpCfBtrGA3xat8iJELeYppESMJGBrWd7s6hHSQXXs"
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "payer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer"
+        }
+      ],
+      "args": [
+        {
+          "name": "randomness",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "client_seed",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "initialize",
+      "docs": [
+        "Create (or no-op if it already exists) the caller's game account."
+      ],
+      "discriminator": [
+        175,
+        175,
+        109,
+        31,
+        13,
+        152,
+        155,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "payer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "request_event",
+      "docs": [
+        "Ask MagicBlock VRF for randomness. The result arrives asynchronously",
+        "in `callback_event`. `client_seed` is echoed back through",
+        "`callback_args` so the client can match a callback to its request."
+      ],
+      "discriminator": [
+        30,
+        233,
+        211,
+        68,
+        32,
+        52,
+        74,
+        192
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "game",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  97,
+                  109,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "payer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "oracle_queue",
+          "writable": true,
+          "address": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh"
+        },
+        {
+          "name": "program_identity",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  105,
+                  100,
+                  101,
+                  110,
+                  116,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vrf_program",
+          "address": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz"
+        },
+        {
+          "name": "slot_hashes",
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "client_seed",
+          "type": "u8"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Game",
+      "discriminator": [
+        27,
+        90,
+        166,
+        125,
+        74,
+        100,
+        121,
+        18
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "WrongAuthority",
+      "msg": "Game account authority does not match payer"
+    }
+  ],
+  "types": [
+    {
+      "name": "Game",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "last_event",
+            "docs": [
+              "Last market event tier: 0 CRASH, 1 DIP, 2 CHOP, 3 RALLY, 4 MOON, 5 JACKPOT."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "last_multiplier_bps",
+            "docs": [
+              "Last multiplier in basis points (e.g. -8000 = -80%, 20000 = +200%)."
+            ],
+            "type": "i32"
+          },
+          {
+            "name": "rounds",
+            "docs": [
+              "Number of VRF callbacks settled for this player."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "last_randomness",
+            "docs": [
+              "Raw verified randomness from the last callback."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "last_client_seed",
+            "docs": [
+              "Client seed echoed from the last settled request."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}
