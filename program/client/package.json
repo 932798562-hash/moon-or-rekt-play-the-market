@@ -1,0 +1,1 @@
+{"dependencies":{"@coral-xyz/anchor":"0.32.1","@solana/web3.js":"1.98.4"},"description":"Devnet client: initialize + request_event, then poll for the MagicBlock VRF callback","name":"play-the-market-client","private":true,"type":"module","version":"0.1.0"}
